@@ -1,15 +1,8 @@
 #!/usr/bin/env bash
-# Builds a signed arm64-v8a APK. The client, Go core, local server, assetc and the shader-pack
+# Builds a signed armeabi-v7a APK. The client, Go core, local server, assetc and the shader-pack
 # compiler ship as native libraries, the only files Android lets an app execute; the prep kit ships
 # as APK assets. Game assets never enter the APK: first launch downloads and compiles them on the
 # device.
-#
-# Needs ANDROID_HOME holding the SDK packages runtime.json pins, the aarch64-linux-android Rust
-# target, cargo-ndk, Go, a JDK, zip and librsvg or ImageMagick for the launcher icon.
-# CINNABAR_ANDROID_PROFILE picks the Cargo profile (release).
-# CINNABAR_ANDROID_PROFILEABLE=true permits shell profiling and retains native debug symbols.
-# Signing uses CINNABAR_ANDROID_KEYSTORE and CINNABAR_ANDROID_KEY_ALIAS with passwords in
-# CINNABAR_ANDROID_STORE_PASSWORD and CINNABAR_ANDROID_KEY_PASSWORD, else a generated test key.
 set -euo pipefail
 
 here="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -21,8 +14,9 @@ pin() {
     python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$here/runtime.json" "$1"
 }
 
-abi=arm64-v8a
-triple=aarch64-linux-android
+abi=armeabi-v7a
+triple=arm-linux-androideabi
+clang_triple=armv7a-linux-androideabi
 profile="${CINNABAR_ANDROID_PROFILE:-release}"
 # shellcheck source=profiling.sh
 source "$here/profiling.sh"
@@ -61,7 +55,7 @@ target_dir="$(cargo metadata --format-version 1 --no-deps --locked | python3 -c 
 # Cargo writes the `dev` profile's artifacts under `debug`.
 profile_dir="$profile"
 [[ "$profile" != dev ]] || profile_dir=debug
-rust_out="$target_dir/$triple/$profile_dir"
+rust_out="$target_dir/armv7-linux-androideabi/$profile_dir"
 install -m 0755 "$rust_out/lib$client_library.so" "$libs/lib$client_library.so"
 install -m 0755 "$rust_out/assetc" "$libs/$(pin compiler_library)"
 install -m 0755 "$rust_out/$worker" "$libs/$(pin shaderpack_worker_library)"
@@ -71,9 +65,7 @@ install -m 0644 "$toolchain/sysroot/usr/lib/$triple/libc++_shared.so" "$libs/lib
 source "$here/build-go-helpers.sh"
 build_go_helpers
 
-# shellcheck source=build-box64.sh
-source "$here/build-box64.sh"
-build_box64
+# Skipped build_box64 because Box64 requires a 64-bit arm64 host.
 
 # The desktop resource root, minus the kit's compiler: setup links it from the native libraries.
 stage_resources "$stage/assets/resources" "$libs/$(pin compiler_library)"
