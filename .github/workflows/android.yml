@@ -1,8 +1,5 @@
 name: Android
 
-# Builds the experimental arm64 APK for Android packaging/release workflow changes, on CI's schedule and on
-# demand, so the Android target keeps compiling. The APK is signed with a throwaway key per run;
-# installing a later build means uninstalling first.
 on:
   pull_request:
     paths:
@@ -23,11 +20,10 @@ permissions:
 
 jobs:
   apk:
-    name: Build arm64 APK
+    name: Build armv7 APK
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      # Parallel codegen without LTO keeps this build affordable; releases use `release`.
       CINNABAR_ANDROID_PROFILE: play
       CARGO_INCREMENTAL: "0"
     steps:
@@ -36,7 +32,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@1.99.0
         with:
-          targets: aarch64-linux-android
+          targets: armv7-linux-androideabi
       - uses: actions/setup-go@v6
         with:
           go-version: 'stable'
@@ -56,12 +52,12 @@ jobs:
       - name: Install Android build dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends librsvg2-bin cmake ninja-build gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+          sudo apt-get install -y --no-install-recommends librsvg2-bin cmake ninja-build gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf
       - name: Build the APK
         run: bash packaging/android/build-apk.sh
       - uses: actions/upload-artifact@v7
         with:
-          name: cinnabar-android-arm64
-          path: target/android/*-arm64-v8a.apk
+          name: cinnabar-android-armv7
+          path: target/android/*-armeabi-v7a.apk
           if-no-files-found: error
           retention-days: 14
